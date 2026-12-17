@@ -18,6 +18,7 @@ LIMIT_JARDI = 48            # el jugador no pot pujar mes amunt d'aquesta linia 
 LIMIT_CASA = 32             # dins la casa no pot pujar per la paret
 direccio_actual = "quiet"   # cap on camina el jugador ara mateix
 dins_casa = False           # True quan el jugador es dins la casa
+total_llenya = 0            # llenya acumulada de tots els canvis fets
 producte_a_prop = ""        # nom del producte que el jugador esta tocant
 # Els productes i la porta es creen quan el jugador entra a la casa.
 # Aqui els deixem buits perque les variables ja existeixin.
@@ -245,6 +246,7 @@ def entrar_a_casa():
     . . . f e e e e e e e e f . . .
     """), SpriteKind.Porta)
     porta.set_position(80, 112)
+    game.splash("Mercat d'intercanvi", "Toca un producte i prem A")
 
 def sortir_al_jardi():
     """El jugador surt per la porta: torna el jardi i la casa."""
@@ -267,6 +269,27 @@ def mostrar_benvinguda():
 def mostrar_taula():
     """Mostra la taula de conversio de llenya."""
     game.show_long_text("TAULA DE CANVI\n1 gallina = 6 kg\n1.5 kg patates = 2 kg\n1 cabra = 5 kg\n12 ous = 3 kg\n1 cavall = 12 kg\n(kg de llenya de pi)", DialogLayout.FULL)
+
+
+# ---------- FUNCIONS DE CALCUL ----------
+
+def calcular_llenya(quantitat: number, llenya: number, unitats_base: number):
+    """Retorna els kg de llenya necessaris, arrodonits a 2 decimals.
+    Exemple: 3 gallines -> 3 * 6 / 1 = 18 kg."""
+    resultat = quantitat * llenya / unitats_base
+    return Math.round(resultat * 100) / 100
+
+def fer_intercanvi(nom: str, llenya: number, unitats_base: number, nomes_sencers: bool):
+    """Submenu: demana la quantitat i mostra el resultat."""
+    global total_llenya
+    quantitat = game.ask_for_number(nom + "? (0=enrere)", 6)
+    if quantitat == 0:
+        return   # 0 vol dir que l'usuari ha canviat d'idea: tornem al joc
+    kg = calcular_llenya(quantitat, llenya, unitats_base)
+    total_llenya = total_llenya + kg
+    info.set_score(total_llenya)   # el marcador mostra la llenya total
+    music.ba_ding.play()
+    game.splash(convert_to_text(quantitat) + " " + nom, "= " + convert_to_text(kg) + " kg de llenya")
 
 
 # ---------- FUNCIONS DEL JUGADOR ----------
@@ -314,6 +337,26 @@ def nom_del_producte_tocat():
 
 
 # ---------- EVENTS ----------
+
+def on_a_pressed():
+    """Quan es prem A, fa el canvi del producte que toca."""
+    if not dins_casa:
+        game.splash("Entra a la casa", "per fer canvis")
+        return
+    nom = nom_del_producte_tocat()
+    if nom == "Gallina":
+        fer_intercanvi("gallines", 6, 1, True)
+    elif nom == "Patates":
+        fer_intercanvi("kg de patates", 2, 1.5, False)
+    elif nom == "Cabra":
+        fer_intercanvi("cabres", 5, 1, True)
+    elif nom == "Ous":
+        fer_intercanvi("ous", 3, 12, True)
+    elif nom == "Cavall":
+        fer_intercanvi("cavalls", 12, 1, True)
+    else:
+        game.splash("Acosta't a un producte", "i prem A")
+controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)
 
 def on_b_pressed():
     """Quan es prem B, mostra la taula."""

@@ -17,6 +17,7 @@ let LIMIT_JARDI = 48            // el jugador no pot pujar mes amunt d'aquesta l
 let LIMIT_CASA = 32             // dins la casa no pot pujar per la paret
 let direccio_actual = "quiet"   // cap on camina el jugador ara mateix
 let producte_a_prop = ""        // nom del producte que el jugador esta tocant
+let total_llenya = 0            // llenya acumulada de tots els canvis fets
 let dins_casa = false           // true quan el jugador es dins la casa
 // Els productes i la porta es creen quan el jugador entra a la casa.
 let gallina: Sprite = null
@@ -251,6 +252,7 @@ function entrar_a_casa() {
     . . . f e e e e e e e e f . . . 
     `, SpriteKind.Porta)
     porta.setPosition(80, 112)
+    game.splash("Mercat d'intercanvi", "Toca un producte i prem A")
 }
 
 // El jugador surt per la porta: torna el jardi i la casa.
@@ -274,6 +276,28 @@ function mostrar_benvinguda() {
 // Mostra la taula de conversio de llenya.
 function mostrar_taula() {
     game.showLongText("TAULA DE CANVI\n1 gallina = 6 kg\n1.5 kg patates = 2 kg\n1 cabra = 5 kg\n12 ous = 3 kg\n1 cavall = 12 kg\n(kg de llenya de pi)", DialogLayout.Full)
+}
+
+// ---------- FUNCIONS DE CALCUL ----------
+
+// Retorna els kg de llenya necessaris, arrodonits a 2 decimals.
+// Exemple: 3 gallines -> 3 * 6 / 1 = 18 kg.
+function calcular_llenya(quantitat: number, llenya: number, unitats_base: number) {
+    let resultat = quantitat * llenya / unitats_base
+    return Math.round(resultat * 100) / 100
+}
+
+// Submenu: demana la quantitat i mostra el resultat.
+function fer_intercanvi(nom: string, llenya: number, unitats_base: number, nomes_sencers: boolean) {
+    let quantitat = game.askForNumber(nom + "? (0=enrere)", 6)
+    if (quantitat == 0) {
+        return   // 0 vol dir que l'usuari ha canviat d'idea: tornem al joc
+    }
+    let kg = calcular_llenya(quantitat, llenya, unitats_base)
+    total_llenya = total_llenya + kg
+    info.setScore(total_llenya)   // el marcador mostra la llenya total
+    music.baDing.play()
+    game.splash(convertToText(quantitat) + " " + nom, "= " + convertToText(kg) + " kg de llenya")
 }
 
 // ---------- FUNCIONS DEL JUGADOR ----------
@@ -334,6 +358,28 @@ function nom_del_producte_tocat() {
 }
 
 // ---------- EVENTS ----------
+
+// Quan es prem A, fa el canvi del producte que toca.
+controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
+    if (!(dins_casa)) {
+        game.splash("Entra a la casa", "per fer canvis")
+        return
+    }
+    let nom = nom_del_producte_tocat()
+    if (nom == "Gallina") {
+        fer_intercanvi("gallines", 6, 1, true)
+    } else if (nom == "Patates") {
+        fer_intercanvi("kg de patates", 2, 1.5, false)
+    } else if (nom == "Cabra") {
+        fer_intercanvi("cabres", 5, 1, true)
+    } else if (nom == "Ous") {
+        fer_intercanvi("ous", 3, 12, true)
+    } else if (nom == "Cavall") {
+        fer_intercanvi("cavalls", 12, 1, true)
+    } else {
+        game.splash("Acosta't a un producte", "i prem A")
+    }
+})
 
 // Quan es prem B, mostra la taula.
 controller.B.onEvent(ControllerButtonEvent.Pressed, function () {

@@ -25,6 +25,7 @@ let patates: Sprite = null
 let cabra: Sprite = null
 let ous: Sprite = null
 let cavall: Sprite = null
+let cartell_sortir: Sprite = null
 let porta: Sprite = null
 let casa: Sprite = null
 let jugador: Sprite = null
@@ -233,6 +234,24 @@ function entrar_a_casa() {
     . . . . . . . . . . . . . . . . 
     . . . . . . . . . . . . . . . . 
     `, 130, 80)
+    cartell_sortir = crear_producte(img`
+    . . . . . . . . . . . . . . . . 
+    . . 2 2 2 2 2 2 2 2 2 2 2 2 . . 
+    . . 2 1 1 1 1 1 1 1 1 1 1 2 . . 
+    . . 2 1 2 2 2 1 1 2 2 2 1 2 . . 
+    . . 2 1 1 2 2 2 2 2 2 1 1 2 . . 
+    . . 2 1 1 1 2 2 2 2 1 1 1 2 . . 
+    . . 2 1 1 2 2 2 2 2 2 1 1 2 . . 
+    . . 2 1 2 2 2 1 1 2 2 2 1 2 . . 
+    . . 2 1 1 1 1 1 1 1 1 1 1 2 . . 
+    . . 2 2 2 2 2 2 2 2 2 2 2 2 . . 
+    . . . . . . . e e . . . . . . . 
+    . . . . . . . e e . . . . . . . 
+    . . . . . . . e e . . . . . . . 
+    . . . . . . . e e . . . . . . . 
+    . . . . . . e e e e . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    `, 140, 108)
     porta = sprites.create(img`
     . . . f f f f f f f f f f . . . 
     . . . f e e e e e e e e f . . . 
@@ -278,7 +297,7 @@ function mostrar_taula() {
     game.showLongText("TAULA DE CANVI\n1 gallina = 6 kg\n1.5 kg patates = 2 kg\n1 cabra = 5 kg\n12 ous = 3 kg\n1 cavall = 12 kg\n(kg de llenya de pi)", DialogLayout.Full)
 }
 
-// ---------- FUNCIONS DE CALCUL ----------
+// ---------- FUNCIONS DE CALCUL I CONTROL D'ERRORS ----------
 
 // Retorna els kg de llenya necessaris, arrodonits a 2 decimals.
 // Exemple: 3 gallines -> 3 * 6 / 1 = 18 kg.
@@ -287,17 +306,42 @@ function calcular_llenya(quantitat: number, llenya: number, unitats_base: number
     return Math.round(resultat * 100) / 100
 }
 
-// Submenu: demana la quantitat i mostra el resultat.
+// Comprova la quantitat. Retorna true si es pot fer el canvi.
+function es_quantitat_valida(quantitat: number, nomes_sencers: boolean) {
+    if (quantitat < 0) {
+        game.splash("Error!", "No pot ser negatiu")
+        return false
+    }
+    if (nomes_sencers && quantitat != Math.round(quantitat)) {
+        game.splash("Error!", "Nomes sencers i vius!")
+        return false
+    }
+    if (quantitat > 1000) {
+        game.splash("Error!", "Massa! Maxim 1000")
+        return false
+    }
+    return true
+}
+
+// Submenu: demana la quantitat, la comprova i mostra el resultat.
 function fer_intercanvi(nom: string, llenya: number, unitats_base: number, nomes_sencers: boolean) {
     let quantitat = game.askForNumber(nom + "? (0=enrere)", 6)
     if (quantitat == 0) {
         return   // 0 vol dir que l'usuari ha canviat d'idea: tornem al joc
     }
-    let kg = calcular_llenya(quantitat, llenya, unitats_base)
-    total_llenya = total_llenya + kg
-    info.setScore(total_llenya)   // el marcador mostra la llenya total
-    music.baDing.play()
-    game.splash(convertToText(quantitat) + " " + nom, "= " + convertToText(kg) + " kg de llenya")
+    if (es_quantitat_valida(quantitat, nomes_sencers)) {
+        let kg = calcular_llenya(quantitat, llenya, unitats_base)
+        total_llenya = total_llenya + kg
+        info.setScore(total_llenya)   // el marcador mostra la llenya total
+        music.baDing.play()
+        game.splash(convertToText(quantitat) + " " + nom, "= " + convertToText(kg) + " kg de llenya")
+    }
+}
+
+// Acaba el joc.
+function sortir() {
+    game.splash("Fins aviat!", "Total: " + convertToText(total_llenya) + " kg")
+    game.over(true)
 }
 
 // ---------- FUNCIONS DEL JUGADOR ----------
@@ -354,6 +398,9 @@ function nom_del_producte_tocat() {
     if (jugador.overlapsWith(cavall)) {
         return "Cavall"
     }
+    if (jugador.overlapsWith(cartell_sortir)) {
+        return "Sortir"
+    }
     return ""
 }
 
@@ -376,6 +423,8 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
         fer_intercanvi("ous", 3, 12, true)
     } else if (nom == "Cavall") {
         fer_intercanvi("cavalls", 12, 1, true)
+    } else if (nom == "Sortir") {
+        sortir()
     } else {
         game.splash("Acosta't a un producte", "i prem A")
     }

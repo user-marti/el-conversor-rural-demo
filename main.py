@@ -17,9 +17,9 @@ class SpriteKind:
 LIMIT_JARDI = 48            # el jugador no pot pujar mes amunt d'aquesta linia (el cel)
 LIMIT_CASA = 32             # dins la casa no pot pujar per la paret
 direccio_actual = "quiet"   # cap on camina el jugador ara mateix
-dins_casa = False           # True quan el jugador es dins la casa
-total_llenya = 0            # llenya acumulada de tots els canvis fets
 producte_a_prop = ""        # nom del producte que el jugador esta tocant
+total_llenya = 0            # llenya acumulada de tots els canvis fets
+dins_casa = False           # True quan el jugador es dins la casa
 # Els productes i la porta es creen quan el jugador entra a la casa.
 # Aqui els deixem buits perque les variables ja existeixin.
 gallina: Sprite = None
@@ -27,6 +27,7 @@ patates: Sprite = None
 cabra: Sprite = None
 ous: Sprite = None
 cavall: Sprite = None
+cartell_sortir: Sprite = None
 porta: Sprite = None
 
 
@@ -39,7 +40,6 @@ def crear_jugador():
     controller.move_sprite(personatge, 80, 80)
     personatge.set_stay_in_screen(True)
     return personatge
-
 
 def crear_producte(imatge: Image, x: number, y: number):
     """Crea un producte quiet a la posicio (x, y)."""
@@ -132,7 +132,7 @@ def crear_fons_jardi():
 
 def entrar_a_casa():
     """El jugador entra a la casa: canvia el fons i apareix el mercat."""
-    global dins_casa, gallina, patates, cabra, ous, cavall, porta
+    global dins_casa, gallina, patates, cabra, ous, cavall, cartell_sortir, porta
     dins_casa = True
     casa.destroy()
     scene.set_background_image(crear_fons_interior())
@@ -227,6 +227,24 @@ def entrar_a_casa():
     . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . .
     """), 130, 80)
+    cartell_sortir = crear_producte(img("""
+    . . . . . . . . . . . . . . . .
+    . . 2 2 2 2 2 2 2 2 2 2 2 2 . .
+    . . 2 1 1 1 1 1 1 1 1 1 1 2 . .
+    . . 2 1 2 2 2 1 1 2 2 2 1 2 . .
+    . . 2 1 1 2 2 2 2 2 2 1 1 2 . .
+    . . 2 1 1 1 2 2 2 2 1 1 1 2 . .
+    . . 2 1 1 2 2 2 2 2 2 1 1 2 . .
+    . . 2 1 2 2 2 1 1 2 2 2 1 2 . .
+    . . 2 1 1 1 1 1 1 1 1 1 1 2 . .
+    . . 2 2 2 2 2 2 2 2 2 2 2 2 . .
+    . . . . . . . e e . . . . . . .
+    . . . . . . . e e . . . . . . .
+    . . . . . . . e e . . . . . . .
+    . . . . . . . e e . . . . . . .
+    . . . . . . e e e e . . . . . .
+    . . . . . . . . . . . . . . . .
+    """), 140, 108)
     porta = sprites.create(img("""
     . . . f f f f f f f f f f . . .
     . . . f e e e e e e e e f . . .
@@ -271,7 +289,7 @@ def mostrar_taula():
     game.show_long_text("TAULA DE CANVI\n1 gallina = 6 kg\n1.5 kg patates = 2 kg\n1 cabra = 5 kg\n12 ous = 3 kg\n1 cavall = 12 kg\n(kg de llenya de pi)", DialogLayout.FULL)
 
 
-# ---------- FUNCIONS DE CALCUL ----------
+# ---------- FUNCIONS DE CALCUL I CONTROL D'ERRORS ----------
 
 def calcular_llenya(quantitat: number, llenya: number, unitats_base: number):
     """Retorna els kg de llenya necessaris, arrodonits a 2 decimals.
@@ -279,17 +297,36 @@ def calcular_llenya(quantitat: number, llenya: number, unitats_base: number):
     resultat = quantitat * llenya / unitats_base
     return Math.round(resultat * 100) / 100
 
+def es_quantitat_valida(quantitat: number, nomes_sencers: bool):
+    """Comprova la quantitat. Retorna True si es pot fer el canvi."""
+    if quantitat < 0:
+        game.splash("Error!", "No pot ser negatiu")
+        return False
+    if nomes_sencers and quantitat != Math.round(quantitat):
+        game.splash("Error!", "Nomes sencers i vius!")
+        return False
+    if quantitat > 1000:
+        game.splash("Error!", "Massa! Maxim 1000")
+        return False
+    return True
+
 def fer_intercanvi(nom: str, llenya: number, unitats_base: number, nomes_sencers: bool):
-    """Submenu: demana la quantitat i mostra el resultat."""
+    """Submenu: demana la quantitat, la comprova i mostra el resultat."""
     global total_llenya
     quantitat = game.ask_for_number(nom + "? (0=enrere)", 6)
     if quantitat == 0:
         return   # 0 vol dir que l'usuari ha canviat d'idea: tornem al joc
-    kg = calcular_llenya(quantitat, llenya, unitats_base)
-    total_llenya = total_llenya + kg
-    info.set_score(total_llenya)   # el marcador mostra la llenya total
-    music.ba_ding.play()
-    game.splash(convert_to_text(quantitat) + " " + nom, "= " + convert_to_text(kg) + " kg de llenya")
+    if es_quantitat_valida(quantitat, nomes_sencers):
+        kg = calcular_llenya(quantitat, llenya, unitats_base)
+        total_llenya = total_llenya + kg
+        info.set_score(total_llenya)   # el marcador mostra la llenya total
+        music.ba_ding.play()
+        game.splash(convert_to_text(quantitat) + " " + nom, "= " + convert_to_text(kg) + " kg de llenya")
+
+def sortir():
+    """Acaba el joc."""
+    game.splash("Fins aviat!", "Total: " + convert_to_text(total_llenya) + " kg")
+    game.over(True)
 
 
 # ---------- FUNCIONS DEL JUGADOR ----------
@@ -333,6 +370,8 @@ def nom_del_producte_tocat():
         return "Ous"
     if jugador.overlaps_with(cavall):
         return "Cavall"
+    if jugador.overlaps_with(cartell_sortir):
+        return "Sortir"
     return ""
 
 
@@ -354,6 +393,8 @@ def on_a_pressed():
         fer_intercanvi("ous", 3, 12, True)
     elif nom == "Cavall":
         fer_intercanvi("cavalls", 12, 1, True)
+    elif nom == "Sortir":
+        sortir()
     else:
         game.splash("Acosta't a un producte", "i prem A")
 controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)

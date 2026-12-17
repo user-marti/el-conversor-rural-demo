@@ -7,9 +7,18 @@
 #  El cartell vermell de dins la casa surt del joc.
 # ==========================================================
 
+# Tipus de sprites propis (a mes de Player i Food)
+@namespace
+class SpriteKind:
+    Casa = SpriteKind.create()
+    Porta = SpriteKind.create()
+
 # ---------- VARIABLES GLOBALS ----------
 LIMIT_JARDI = 48            # el jugador no pot pujar mes amunt d'aquesta linia (el cel)
+LIMIT_CASA = 32             # dins la casa no pot pujar per la paret
 direccio_actual = "quiet"   # cap on camina el jugador ara mateix
+dins_casa = False           # True quan el jugador es dins la casa
+porta: Sprite = None
 
 
 # ---------- FUNCIONS DE CREACIO ----------
@@ -21,6 +30,57 @@ def crear_jugador():
     controller.move_sprite(personatge, 80, 80)
     personatge.set_stay_in_screen(True)
     return personatge
+
+
+def crear_casa():
+    """Dibuixa la casa sobre la gespa. Si el jugador la toca, hi entra."""
+    edifici = sprites.create(img("""
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+    . . . . . . . . . . . . . . . . . . . . . . . c c c . . . . . .
+    . . . . . . . . . . . . f 2 2 2 2 2 2 f . . . c c c . . . . . .
+    . . . . . . . . . . . f 2 2 2 2 2 2 2 2 f . . c c c . . . . . .
+    . . . . . . . . . . f 2 2 2 2 2 2 2 2 2 2 f . c c c . . . . . .
+    . . . . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 f c c c . . . . . .
+    . . . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 c c c . . . . . .
+    . . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 c c c . . . . . .
+    . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . . . .
+    . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . . .
+    . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . .
+    . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . .
+    . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . .
+    f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f
+    . . . f d d d d d d d d d d d d d d d d d d d d d d d d f . . .
+    . . . f d d d d d d d d d d d d d d d d d d d d d d d d f . . .
+    . . . f d d d d d d d d d d d d d d d d d d d d d d d d f . . .
+    . . . f d d f f f f f f f d d d d d d d d d d d d d d d f . . .
+    . . . f d d f 9 9 f 9 9 f d d d d d d d d d d d d d d d f . . .
+    . . . f d d f 9 9 f 9 9 f d d d d f f f f f f f d d d d f . . .
+    . . . f d d f f f f f f f d d d d f e e e e e f d d d d f . . .
+    . . . f d d f 9 9 f 9 9 f d d d d f e e e e e f d d d d f . . .
+    . . . f d d f 9 9 f 9 9 f d d d d f e e e e e f d d d d f . . .
+    . . . f d d f f f f f f f d d d d f e e e e e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e 5 e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . .
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . .
+    . . . f f f f f f f f f f f f f f f f f f f f f f f f f f . . .
+    """), SpriteKind.Casa)
+    edifici.set_position(125, 58)
+    return edifici
+
+def crear_fons_interior():
+    """Dibuixa l'interior de la casa: paret, terra, finestra i catifa."""
+    fons = image.create(160, 120)
+    fons.fill(14)                        # paret marro
+    fons.fill_rect(0, 40, 160, 80, 13)   # terra de fusta clara
+    fons.fill_rect(120, 8, 24, 20, 9)    # finestra blava
+    fons.fill_rect(20, 70, 120, 26, 2)   # catifa vermella
+    fons.print("MERCAT D'INTERCANVI", 4, 4, 1)
+    return fons
+
 
 def dibuixar_nuvol(fons: Image, x: number, y: number):
     """Dibuixa un nuvol blanc fet de dos rectangles."""
@@ -51,6 +111,45 @@ def crear_fons_jardi():
             color = 10
         dibuixar_flor(fons, randint(3, 156), randint(62, 116), color)
     return fons
+
+
+# ---------- FUNCIONS DE CANVI D'ESCENA ----------
+
+def entrar_a_casa():
+    """El jugador entra a la casa: canvia el fons i apareix el mercat."""
+    global dins_casa, porta
+    dins_casa = True
+    casa.destroy()
+    scene.set_background_image(crear_fons_interior())
+    jugador.set_position(80, 88)   # lluny de la porta, perque no torni a sortir
+    porta = sprites.create(img("""
+    . . . f f f f f f f f f f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e f e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e 5 e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e f e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    . . . f e e e e e e e e f . . .
+    """), SpriteKind.Porta)
+    porta.set_position(80, 112)
+
+def sortir_al_jardi():
+    """El jugador surt per la porta: torna el jardi i la casa."""
+    global dins_casa, casa
+    dins_casa = False
+    sprites.destroy_all_sprites_of_kind(SpriteKind.Porta)
+    scene.set_background_image(fons_jardi)
+    casa = crear_casa()
+    jugador.set_position(125, 100)   # davant la casa, sense tocar-la
 
 
 # ---------- FUNCIONS DEL JUGADOR ----------
@@ -84,16 +183,24 @@ def animar_jugador(direccio: str):
 # ---------- EVENTS ----------
 
 def on_on_update():
-    """S'executa a cada fotograma: anima el jugador i el manté fora del cel."""
+    """S'executa a cada fotograma: anima el jugador, mira portes i productes."""
     global direccio_actual
     # 1. Animacio segons la direccio
     nova_direccio = obtenir_direccio()
     if nova_direccio != direccio_actual:
         direccio_actual = nova_direccio
         animar_jugador(nova_direccio)
-    # 2. No deixar caminar pel cel
-    if jugador.top < LIMIT_JARDI:
-        jugador.top = LIMIT_JARDI
+    # 2. Entrar o sortir de la casa
+    if not dins_casa and jugador.overlaps_with(casa):
+        entrar_a_casa()
+    elif dins_casa and jugador.overlaps_with(porta):
+        sortir_al_jardi()
+    # 3. No deixar caminar pel cel (fora) ni per la paret (dins)
+    limit = LIMIT_JARDI
+    if dins_casa:
+        limit = LIMIT_CASA
+    if jugador.top < limit:
+        jugador.top = limit
 game.on_update(on_on_update)
 
 
@@ -101,3 +208,4 @@ game.on_update(on_on_update)
 fons_jardi = crear_fons_jardi()
 scene.set_background_image(fons_jardi)
 jugador = crear_jugador()
+casa = crear_casa()

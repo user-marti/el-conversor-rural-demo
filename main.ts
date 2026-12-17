@@ -7,9 +7,18 @@
 //  El cartell vermell de dins la casa surt del joc.
 // ==========================================================
 
+namespace SpriteKind {
+    export const Casa = SpriteKind.create()
+    export const Porta = SpriteKind.create()
+}
+
 // ---------- VARIABLES GLOBALS ----------
 let LIMIT_JARDI = 48            // el jugador no pot pujar mes amunt d'aquesta linia (el cel)
+let LIMIT_CASA = 32             // dins la casa no pot pujar per la paret
 let direccio_actual = "quiet"   // cap on camina el jugador ara mateix
+let dins_casa = false           // true quan el jugador es dins la casa
+let porta: Sprite = null
+let casa: Sprite = null
 let jugador: Sprite = null
 let fons_jardi: Image = null
 
@@ -22,6 +31,57 @@ function crear_jugador() {
     controller.moveSprite(personatge, 80, 80)
     personatge.setStayInScreen(true)
     return personatge
+}
+
+// Dibuixa la casa sobre la gespa. Si el jugador la toca, hi entra.
+function crear_casa() {
+    let edifici = sprites.create(img`
+    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . . . . . . . . c c c . . . . . . 
+    . . . . . . . . . . . . f 2 2 2 2 2 2 f . . . c c c . . . . . . 
+    . . . . . . . . . . . f 2 2 2 2 2 2 2 2 f . . c c c . . . . . . 
+    . . . . . . . . . . f 2 2 2 2 2 2 2 2 2 2 f . c c c . . . . . . 
+    . . . . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 f c c c . . . . . . 
+    . . . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 c c c . . . . . . 
+    . . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 c c c . . . . . . 
+    . . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . . . . 
+    . . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . . . 
+    . . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . . 
+    . . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . . 
+    . . f 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 f . . 
+    f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f 
+    . . . f d d d d d d d d d d d d d d d d d d d d d d d d f . . . 
+    . . . f d d d d d d d d d d d d d d d d d d d d d d d d f . . . 
+    . . . f d d d d d d d d d d d d d d d d d d d d d d d d f . . . 
+    . . . f d d f f f f f f f d d d d d d d d d d d d d d d f . . . 
+    . . . f d d f 9 9 f 9 9 f d d d d d d d d d d d d d d d f . . . 
+    . . . f d d f 9 9 f 9 9 f d d d d f f f f f f f d d d d f . . . 
+    . . . f d d f f f f f f f d d d d f e e e e e f d d d d f . . . 
+    . . . f d d f 9 9 f 9 9 f d d d d f e e e e e f d d d d f . . . 
+    . . . f d d f 9 9 f 9 9 f d d d d f e e e e e f d d d d f . . . 
+    . . . f d d f f f f f f f d d d d f e e e e e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e 5 e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . . 
+    . . . f d d d d d d d d d d d d d f e e e e e f d d d d f . . . 
+    . . . f f f f f f f f f f f f f f f f f f f f f f f f f f . . . 
+    `, SpriteKind.Casa)
+    edifici.setPosition(125, 58)
+    return edifici
+}
+
+// Dibuixa l'interior de la casa: paret, terra, finestra i catifa.
+function crear_fons_interior() {
+    let fons = image.create(160, 120)
+    fons.fill(14)                        // paret marro
+    fons.fillRect(0, 40, 160, 80, 13)    // terra de fusta clara
+    fons.fillRect(120, 8, 24, 20, 9)     // finestra blava
+    fons.fillRect(20, 70, 120, 26, 2)    // catifa vermella
+    fons.print("MERCAT D'INTERCANVI", 4, 4, 1)
+    return fons
 }
 
 // Dibuixa un nuvol blanc fet de dos rectangles.
@@ -60,6 +120,44 @@ function crear_fons_jardi() {
     return fons
 }
 
+// ---------- FUNCIONS DE CANVI D'ESCENA ----------
+
+// El jugador entra a la casa: canvia el fons.
+function entrar_a_casa() {
+    dins_casa = true
+    casa.destroy()
+    scene.setBackgroundImage(crear_fons_interior())
+    jugador.setPosition(80, 88)   // lluny de la porta, perque no torni a sortir
+    porta = sprites.create(img`
+    . . . f f f f f f f f f f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e f e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e 5 e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e f e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    . . . f e e e e e e e e f . . . 
+    `, SpriteKind.Porta)
+    porta.setPosition(80, 112)
+}
+
+// El jugador surt per la porta: torna el jardi i la casa.
+function sortir_al_jardi() {
+    dins_casa = false
+    sprites.destroyAllSpritesOfKind(SpriteKind.Porta)
+    scene.setBackgroundImage(fons_jardi)
+    casa = crear_casa()
+    jugador.setPosition(125, 100)   // davant la casa, sense tocar-la
+}
+
 // ---------- FUNCIONS DEL JUGADOR ----------
 
 // Retorna la direccio segons la fletxa premuda.
@@ -96,7 +194,7 @@ function animar_jugador(direccio: string) {
 
 // ---------- EVENTS ----------
 
-// S'executa a cada fotograma: anima el jugador i el manté fora del cel.
+// S'executa a cada fotograma.
 game.onUpdate(function () {
     // 1. Animacio segons la direccio
     let nova_direccio = obtenir_direccio()
@@ -104,9 +202,19 @@ game.onUpdate(function () {
         direccio_actual = nova_direccio
         animar_jugador(nova_direccio)
     }
-    // 2. No deixar caminar pel cel
-    if (jugador.top < LIMIT_JARDI) {
-        jugador.top = LIMIT_JARDI
+    // 2. Entrar o sortir de la casa
+    if (!(dins_casa) && jugador.overlapsWith(casa)) {
+        entrar_a_casa()
+    } else if (dins_casa && jugador.overlapsWith(porta)) {
+        sortir_al_jardi()
+    }
+    // 3. No deixar caminar pel cel (fora) ni per la paret (dins)
+    let limit = LIMIT_JARDI
+    if (dins_casa) {
+        limit = LIMIT_CASA
+    }
+    if (jugador.top < limit) {
+        jugador.top = limit
     }
 })
 
@@ -114,3 +222,4 @@ game.onUpdate(function () {
 fons_jardi = crear_fons_jardi()
 scene.setBackgroundImage(fons_jardi)
 jugador = crear_jugador()
+casa = crear_casa()

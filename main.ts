@@ -16,7 +16,14 @@ namespace SpriteKind {
 let LIMIT_JARDI = 48            // el jugador no pot pujar mes amunt d'aquesta linia (el cel)
 let LIMIT_CASA = 32             // dins la casa no pot pujar per la paret
 let direccio_actual = "quiet"   // cap on camina el jugador ara mateix
+let producte_a_prop = ""        // nom del producte que el jugador esta tocant
 let dins_casa = false           // true quan el jugador es dins la casa
+// Els productes i la porta es creen quan el jugador entra a la casa.
+let gallina: Sprite = null
+let patates: Sprite = null
+let cabra: Sprite = null
+let ous: Sprite = null
+let cavall: Sprite = null
 let porta: Sprite = null
 let casa: Sprite = null
 let jugador: Sprite = null
@@ -31,6 +38,13 @@ function crear_jugador() {
     controller.moveSprite(personatge, 80, 80)
     personatge.setStayInScreen(true)
     return personatge
+}
+
+// Crea un producte quiet a la posicio (x, y).
+function crear_producte(imatge: Image, x: number, y: number) {
+    let producte = sprites.create(imatge, SpriteKind.Food)
+    producte.setPosition(x, y)
+    return producte
 }
 
 // Dibuixa la casa sobre la gespa. Si el jugador la toca, hi entra.
@@ -122,12 +136,102 @@ function crear_fons_jardi() {
 
 // ---------- FUNCIONS DE CANVI D'ESCENA ----------
 
-// El jugador entra a la casa: canvia el fons.
+// El jugador entra a la casa: canvia el fons i apareix el mercat.
 function entrar_a_casa() {
     dins_casa = true
     casa.destroy()
     scene.setBackgroundImage(crear_fons_interior())
     jugador.setPosition(80, 88)   // lluny de la porta, perque no torni a sortir
+    gallina = crear_producte(img`
+    . . . . . . . . . . . . . . . . 
+    . . . . . 2 2 . . . . . . . . . 
+    . . . . 2 2 2 . . . . . . . . . 
+    . . . . 1 1 1 1 . . . . . . . . 
+    . . . 1 1 f 1 1 4 . . . . . . . 
+    . . . 1 1 1 1 1 4 4 . . . . . . 
+    . . . 1 1 1 1 1 2 . . . . . . . 
+    . . . 1 1 1 1 . 2 . . . . 1 . . 
+    . . . 1 1 1 1 1 1 1 1 1 1 1 . . 
+    . . 1 1 1 1 1 1 1 1 1 1 1 1 . . 
+    . . 1 1 1 1 d d d d 1 1 1 1 . . 
+    . . . 1 1 1 1 d d d d 1 1 . . . 
+    . . . . 1 1 1 1 1 1 1 1 . . . . 
+    . . . . . . 4 . . 4 . . . . . . 
+    . . . . . . 4 . . 4 . . . . . . 
+    . . . . . 4 4 . 4 4 . . . . . . 
+    `, 30, 55)
+    patates = crear_producte(img`
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . e e e e . . . . . . 
+    . . . . e e e e e e e e . . . . 
+    . . . e e d e e e e d e e . . . 
+    . . e e e e e e e e e e e e . . 
+    . . e e e e e d e e e e e e . . 
+    . . e d e e e e e e e d e e . . 
+    . . e e e e e e e e e e e e . . 
+    . . . e e e d e e e e e e . . . 
+    . . . . e e e e e e d e . . . . 
+    . . . . . e e e e e e . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    `, 80, 55)
+    cabra = crear_producte(img`
+    . . . . . . . . . . . . . . . . 
+    . . e . . e . . . . . . . . . . 
+    . . . e e . . . . . . . . . . . 
+    . . . d d d . . . . . . . . . . 
+    . . d f d d d . . . . . . . . . 
+    . . d d d d d . . . . . . . . . 
+    . . . d d d d d d d d d d d . . 
+    . . . d d d d d d d d d d d d . 
+    . . . d d d d d d d d d d d d . 
+    . . . . d d d d d d d d d d . . 
+    . . . . d d d d d d d d d d . . 
+    . . . . d . d . . . . d . d . . 
+    . . . . d . d . . . . d . d . . 
+    . . . . f . f . . . . f . f . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    `, 130, 55)
+    ous = crear_producte(img`
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . 1 1 . . . 1 1 . . . . . 
+    . . . 1 1 1 1 . 1 1 1 1 . . . . 
+    . . 1 1 1 1 1 1 1 1 1 1 1 1 . . 
+    . . 1 1 1 1 1 1 1 1 1 1 1 1 . . 
+    . e e e e e e e e e e e e e e . 
+    . e 4 e 4 e 4 e 4 e 4 e 4 e e . 
+    . . e e e e e e e e e e e e . . 
+    . . e 4 e 4 e 4 e 4 e 4 e e . . 
+    . . . e e e e e e e e e e . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    `, 30, 80)
+    cavall = crear_producte(img`
+    . . . . . . . . . . . . . . . . 
+    . . . f f . . . . . . . . . . . 
+    . . f e e e . . . . . . . . . . 
+    . . f e f e e . . . . . . . . . 
+    . e e e e e e . . . . . . . . . 
+    e e e . f e e . . . . . . . . . 
+    . . . . f e e e e e e e e e . . 
+    . . . . f e e e e e e e e e f . 
+    . . . . . e e e e e e e e e f f 
+    . . . . . e e e e e e e e e . f 
+    . . . . . e e . e . . e . e e . 
+    . . . . . e . . e . . e . . e . 
+    . . . . . e . . e . . e . . e . 
+    . . . . . f . . f . . f . . f . 
+    . . . . . . . . . . . . . . . . 
+    . . . . . . . . . . . . . . . . 
+    `, 130, 80)
     porta = sprites.create(img`
     . . . f f f f f f f f f f . . . 
     . . . f e e e e e e e e f . . . 
@@ -152,10 +256,24 @@ function entrar_a_casa() {
 // El jugador surt per la porta: torna el jardi i la casa.
 function sortir_al_jardi() {
     dins_casa = false
+    sprites.destroyAllSpritesOfKind(SpriteKind.Food)
     sprites.destroyAllSpritesOfKind(SpriteKind.Porta)
     scene.setBackgroundImage(fons_jardi)
     casa = crear_casa()
     jugador.setPosition(125, 100)   // davant la casa, sense tocar-la
+}
+
+// ---------- FUNCIONS DEL MENU ----------
+
+// Menu principal: explica com funciona el joc.
+function mostrar_benvinguda() {
+    game.splash("El conversor rural", "Prem A per comencar")
+    game.showLongText("Entra a la casa per fer canvis. Dins, toca un producte i prem A. Per tornar enrere, escriu 0. B: taula de canvis. Cartell vermell: sortir del joc.", DialogLayout.Bottom)
+}
+
+// Mostra la taula de conversio de llenya.
+function mostrar_taula() {
+    game.showLongText("TAULA DE CANVI\n1 gallina = 6 kg\n1.5 kg patates = 2 kg\n1 cabra = 5 kg\n12 ous = 3 kg\n1 cavall = 12 kg\n(kg de llenya de pi)", DialogLayout.Full)
 }
 
 // ---------- FUNCIONS DEL JUGADOR ----------
@@ -192,7 +310,35 @@ function animar_jugador(direccio: string) {
     }
 }
 
+// Retorna el nom del producte que toca el jugador, o "" si no en toca cap.
+function nom_del_producte_tocat() {
+    if (!(dins_casa)) {
+        return ""
+    }
+    if (jugador.overlapsWith(gallina)) {
+        return "Gallina"
+    }
+    if (jugador.overlapsWith(patates)) {
+        return "Patates"
+    }
+    if (jugador.overlapsWith(cabra)) {
+        return "Cabra"
+    }
+    if (jugador.overlapsWith(ous)) {
+        return "Ous"
+    }
+    if (jugador.overlapsWith(cavall)) {
+        return "Cavall"
+    }
+    return ""
+}
+
 // ---------- EVENTS ----------
+
+// Quan es prem B, mostra la taula.
+controller.B.onEvent(ControllerButtonEvent.Pressed, function () {
+    mostrar_taula()
+})
 
 // S'executa a cada fotograma.
 game.onUpdate(function () {
@@ -216,6 +362,16 @@ game.onUpdate(function () {
     if (jugador.top < limit) {
         jugador.top = limit
     }
+    // 4. Dir el nom del producte que toca
+    let nou_producte = nom_del_producte_tocat()
+    if (nou_producte != producte_a_prop) {
+        producte_a_prop = nou_producte
+        if (nou_producte == "") {
+            jugador.sayText("")
+        } else {
+            jugador.sayText(nou_producte + " (A)")
+        }
+    }
 })
 
 // ---------- PROGRAMA PRINCIPAL ----------
@@ -223,3 +379,4 @@ fons_jardi = crear_fons_jardi()
 scene.setBackgroundImage(fons_jardi)
 jugador = crear_jugador()
 casa = crear_casa()
+mostrar_benvinguda()
